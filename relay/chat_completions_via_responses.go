@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"net/http"
@@ -182,6 +183,14 @@ func relayResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, adaptor 
 	httpResp = resp.(*http.Response)
 	clientStream := info.IsStream
 	upstreamStream := isResponsesEventStreamContentType(httpResp.Header.Get("Content-Type"))
+	if !upstreamStream && httpResp.StatusCode == http.StatusOK {
+		// Some backends (e.g. the ChatGPT Codex /responses endpoint) return a
+		// 200 SSE stream with no Content-Type header at all (upstream issue
+		// #6075). The header check above misses this and the caller then
+		// treats the SSE body as JSON, failing with "invalid character 'e'".
+		// Sniff the body prefix instead.
+		upstreamStream = isResponsesEventStreamSSEBody(httpResp.Body, &httpResp.Body)
+	}
 	info.IsStream = clientStream || upstreamStream
 	if httpResp.StatusCode != http.StatusOK {
 		newApiErr := service.RelayErrorHandler(c.Request.Context(), httpResp, false)
@@ -217,4 +226,41 @@ func relayResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, adaptor 
 
 func isResponsesEventStreamContentType(contentType string) bool {
 	return strings.Contains(strings.ToLower(contentType), "text/event-stream")
+}
+
+// isResponsesEventStreamSSEBody detects an SSE response body (a leading
+// "event:" or "data:" prefix, after an optional BOM and/or whitespace) when
+// the upstream omits the Content-Type header. It peeks a look-ahead window
+// WITHOUT consuming it (bufio.Reader.Peek), so the downstream handlers still
+// read the complete original body through the returned reader, byte for byte.
+// Bodies whose SSE prefix starts beyond the window are not detected and fall
+// through to the JSON handler, matching the pre-fix behavior.
+func isResponsesEventStreamSSEBody(rc io.ReadCloser, out *io.ReadCloser) bool {
+	if rc == nil {
+		return false
+	}
+	br := bufio.NewReader(rc)
+	// Peek up to the window size without consuming; a short body returns
+	// io.EOF with whatever is available, which is still enough to decide.
+	peeked, _ := br.Peek(64)
+	trimmed := strings.TrimPrefix(string(peeked), "\xef\xbb\xbf")
+	trimmed = strings.TrimLeft(trimmed, " \t\r\n")
+	*out = &peekReadCloser{Reader: br, closer: rc}
+	return strings.HasPrefix(trimmed, "event:") || strings.HasPrefix(trimmed, "data:")
+}
+
+// peekReadCloser wraps a bufio.Reader plus the original closer so downstream
+// consumers read from the buffer (which still holds every peeked byte) and
+// close correctly.
+type peekReadCloser struct {
+	Reader *bufio.Reader
+	closer io.ReadCloser
+}
+
+func (p *peekReadCloser) Read(b []byte) (int, error) {
+	return p.Reader.Read(b)
+}
+
+func (p *peekReadCloser) Close() error {
+	return p.closer.Close()
 }

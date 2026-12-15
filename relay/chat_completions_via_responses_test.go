@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -92,6 +93,46 @@ func TestIsResponsesEventStreamContentType(t *testing.T) {
 			assert.Equal(t, tt.want, isResponsesEventStreamContentType(tt.contentType))
 		})
 	}
+}
+
+func TestIsResponsesEventStreamSSEBody(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{name: "event prefix", body: "event: response.created\ndata: {...}", want: true},
+		{name: "data prefix", body: "data: {\"type\":\"ping\"}\n\n", want: true},
+		{name: "short live sse frame", body: "event: ping\n\n", want: true},
+		{name: "bom and whitespace before event", body: "\xef\xbb\xbf \r\n event: a", want: true},
+		{name: "json object is not sse", body: `{"id":"resp_1","object":"response"}`, want: false},
+		{name: "json array is not sse", body: `[1,2,3]`, want: false},
+		{name: "json string is not sse", body: `"plain"`, want: false},
+		{name: "empty body", body: "", want: false},
+		{name: "plain text without sse prefix", body: "not a stream", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rc := io.NopCloser(strings.NewReader(tt.body))
+			var out io.ReadCloser = rc
+
+			assert.Equal(t, tt.want, isResponsesEventStreamSSEBody(rc, &out))
+			require.NotNil(t, out)
+
+			rest, err := io.ReadAll(out)
+			require.NoError(t, err)
+			// The peeked bytes must be replayed: the downstream handler reads
+			// the complete original body with nothing lost or duplicated.
+			assert.Equal(t, tt.body, string(rest))
+		})
+	}
+}
+
+func TestIsResponsesEventStreamSSEBodyNilBody(t *testing.T) {
+	var out io.ReadCloser
+	assert.False(t, isResponsesEventStreamSSEBody(nil, &out))
+	assert.Nil(t, out)
 }
 
 func TestRecalcQuotaFromRatiosIgnoresInvalidMultipliers(t *testing.T) {
