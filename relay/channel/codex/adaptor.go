@@ -106,6 +106,10 @@ func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommo
 	request.Temperature = nil
 	request.FrequencyPenalty = nil
 	request.PresencePenalty = nil
+	// codex: metadata is rejected by the ChatGPT subscription backend
+	// (400 "Unsupported parameter: metadata"); Claude Code clients always
+	// send it on /v1/messages.
+	request.Metadata = nil
 	return request, nil
 }
 

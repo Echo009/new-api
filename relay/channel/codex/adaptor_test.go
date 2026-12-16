@@ -29,8 +29,10 @@ func TestGetRequestURLAlphaSearch(t *testing.T) {
 }
 
 // The Codex backend rejects these fields, so the adaptor clears them rather
-// than forwarding what the client sent.
-func TestConvertOpenAIResponsesRequestDropsPenalties(t *testing.T) {
+// than forwarding what the client sent. Claude Code clients always attach
+// metadata.user_id on /v1/messages, which the Claude → Responses conversion
+// forwards verbatim.
+func TestConvertOpenAIResponsesRequestDropsUnsupportedFields(t *testing.T) {
 	adaptor := &Adaptor{}
 	info := &relaycommon.RelayInfo{
 		ChannelMeta: &relaycommon.ChannelMeta{ChannelType: constant.ChannelTypeCodex},
@@ -44,6 +46,7 @@ func TestConvertOpenAIResponsesRequestDropsPenalties(t *testing.T) {
 		Temperature:      lo.ToPtr(1.0),
 		FrequencyPenalty: json.RawMessage(`1.5`),
 		PresencePenalty:  json.RawMessage(`1.5`),
+		Metadata:         json.RawMessage(`{"user_id":"user_x"}`),
 	})
 	require.NoError(t, err)
 
@@ -53,4 +56,5 @@ func TestConvertOpenAIResponsesRequestDropsPenalties(t *testing.T) {
 	assert.Nil(t, request.Temperature)
 	assert.Nil(t, request.FrequencyPenalty)
 	assert.Nil(t, request.PresencePenalty)
+	assert.Nil(t, request.Metadata)
 }
