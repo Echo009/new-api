@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/relay/channel/codex"
 	openaichannel "github.com/QuantumNous/new-api/relay/channel/openai"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
@@ -19,6 +20,7 @@ import (
 	relaytypes "github.com/QuantumNous/new-api/relaykit/types"
 	hosttypes "github.com/QuantumNous/new-api/types"
 	"github.com/gin-gonic/gin"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -326,6 +328,82 @@ func TestTextRequestViaResponsesPreservesFlatCustomTool(t *testing.T) {
 	require.Len(t, toolCalls, 1)
 	assert.Equal(t, dto.CustomType, toolCalls[0].Type)
 	assert.JSONEq(t, `{"name":"ApplyPatch","input":"*** Begin Patch\n*** End Patch"}`, string(toolCalls[0].Custom))
+}
+
+// End-to-end for the ChatGPT Codex subscription backend: the adaptor forces
+// stream=true on the wire even though the Claude client is non-streaming
+// (Claude Code's /model check calls /v1/messages without stream), the upstream
+// answers with an SSE body that carries no Content-Type (#6075), and the
+// buffered handler aggregates it back into a Claude JSON response.
+func TestTextRequestViaResponsesBuffersCodexSSEForNonStreamClaude(t *testing.T) {
+	type capturedRequest struct {
+		path        string
+		body        []byte
+		contentType string
+	}
+	captured := make(chan capturedRequest, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		captured <- capturedRequest{path: r.URL.Path, body: body, contentType: r.Header.Get("Accept")}
+		// No Content-Type on purpose: chatgpt.com/backend-api/codex/responses
+		// returns 200 SSE without the header (upstream issue #6075).
+		_, _ = w.Write([]byte("event: response.created\n" +
+			`data: {"type":"response.created","response":{"id":"resp_1","object":"response","status":"in_progress","model":"gpt-6.2-sol"}}` + "\n\n" +
+			"event: response.completed\n" +
+			`data: {"type":"response.completed","response":{"id":"resp_1","object":"response","status":"completed","model":"gpt-6.2-sol","output":[{"type":"message","id":"msg_1","role":"assistant","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":3,"output_tokens":2,"total_tokens":5}}}` + "\n\n"))
+	}))
+	defer server.Close()
+
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
+	c.Request.Header.Set("Content-Type", "application/json")
+
+	info := &relaycommon.RelayInfo{
+		RelayMode:              relayconstant.RelayModeChatCompletions,
+		RelayFormat:            relaytypes.RelayFormatClaude,
+		OriginModelName:        "gpt-6.2-sol",
+		RequestConversionChain: []relaytypes.RelayFormat{relaytypes.RelayFormatClaude},
+		ChannelMeta: &relaycommon.ChannelMeta{
+			ChannelType:       constant.ChannelTypeCodex,
+			ChannelBaseUrl:    server.URL,
+			ApiKey:            `{"access_token":"at","account_id":"acct"}`,
+			UpstreamModelName: "gpt-6.2-sol",
+		},
+	}
+	adaptor := &codex.Adaptor{}
+	adaptor.Init(info)
+	request := &dto.ClaudeRequest{
+		Model:    "gpt-6.2-sol",
+		Stream:   lo.ToPtr(false),
+		Messages: []dto.ClaudeMessage{{Role: "user", Content: "hello"}},
+	}
+
+	usage, apiErr := textRequestViaResponses(c, info, adaptor, request)
+
+	require.Nil(t, apiErr)
+	require.NotNil(t, usage)
+	assert.Equal(t, 5, usage.TotalTokens)
+	assert.Equal(t, false, info.IsStream, "the client-facing stream state must stay non-streaming")
+
+	upstream := <-captured
+	assert.Equal(t, "/backend-api/codex/responses", upstream.path)
+	assert.Equal(t, "text/event-stream", upstream.contentType, "the upstream call must ask for SSE even for a non-streaming client")
+	var upstreamBody map[string]any
+	require.NoError(t, common.Unmarshal(upstream.body, &upstreamBody))
+	assert.Equal(t, true, upstreamBody["stream"], "the upstream body must carry stream=true")
+
+	clientBody := recorder.Body.String()
+	assert.NotContains(t, clientBody, "data:", "non-streaming client must receive aggregated JSON, not SSE")
+	var response dto.ClaudeResponse
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+	require.Len(t, response.Content, 1)
+	assert.Equal(t, "ok", response.Content[0].GetText())
 }
 
 func TestApplySystemPromptIfNeededSkipsToolLoadingMessages(t *testing.T) {

@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/types"
 
 	"github.com/gin-gonic/gin"
+	"github.com/samber/lo"
 )
 
 type Adaptor struct {
@@ -99,6 +100,11 @@ func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommo
 	if isCompact {
 		return request, nil
 	}
+	// codex: the subscription backend rejects non-streaming requests with
+	// 400 "Stream must be set to true". Always stream upstream; the relay
+	// layer buffers the SSE back into the client's format when the client
+	// asked for a non-streaming response.
+	request.Stream = lo.ToPtr(true)
 	// codex: store must be false
 	request.Store = json.RawMessage("false")
 	// rm max_output_tokens
@@ -128,7 +134,10 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 		if info.IsStream {
 			return openai.OaiResponsesStreamHandler(c, info, resp)
 		}
-		return openai.OaiResponsesHandler(c, info, resp)
+		// A 200 from this backend is always SSE (stream is forced on in
+		// ConvertOpenAIResponsesRequest), so aggregate the stream into a
+		// single response instead of parsing the body as JSON.
+		return openai.OaiResponsesToChatBufferedStreamHandler(c, info, resp)
 	default:
 		return nil, types.NewError(errors.New("codex channel: endpoint not supported"), types.ErrorCodeInvalidRequest)
 	}
@@ -194,7 +203,10 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *rel
 	// Clients may omit it or include parameters like `application/json; charset=utf-8`,
 	// which can be rejected by the upstream. Force the exact media type.
 	req.Set("Content-Type", "application/json")
-	if info.IsStream {
+	// Non-compact /responses calls always stream upstream (stream is forced
+	// on in ConvertOpenAIResponsesRequest), so request SSE regardless of what
+	// the client asked for; compact keeps the client-driven behavior.
+	if info.IsStream || info.RelayMode == relayconstant.RelayModeResponses {
 		req.Set("Accept", "text/event-stream")
 	} else if req.Get("Accept") == "" {
 		req.Set("Accept", "application/json")
