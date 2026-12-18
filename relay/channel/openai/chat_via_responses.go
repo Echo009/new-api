@@ -51,6 +51,10 @@ func OaiResponsesToChatHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
 		return nil, types.NewOpenAIError(err, types.ErrorCodeJsonMarshalFailed, http.StatusInternalServerError)
 	}
 
+	// The body is a converted JSON response, not the upstream payload; do not
+	// let a misleading upstream Content-Type (e.g. text/plain on SSE bodies)
+	// reach the client.
+	resp.Header.Set("Content-Type", "application/json")
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 	return usage, nil
 }
@@ -143,6 +147,11 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 		return nil, types.NewOpenAIError(err, types.ErrorCodeJsonMarshalFailed, http.StatusInternalServerError)
 	}
 
+	// The buffered SSE is rewritten as a JSON response, so its client-facing
+	// Content-Type must be JSON rather than the upstream SSE media type
+	// (chatgpt.com sends text/plain, which makes Anthropic SDK clients skip
+	// JSON parsing and read `usage.input_tokens` off an undefined body).
+	resp.Header.Set("Content-Type", "application/json")
 	service.IOCopyBytesGracefully(c, resp, responseBody)
 	return usage, nil
 }

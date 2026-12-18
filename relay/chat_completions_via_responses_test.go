@@ -349,8 +349,10 @@ func TestTextRequestViaResponsesBuffersCodexSSEForNonStreamClaude(t *testing.T) 
 			return
 		}
 		captured <- capturedRequest{path: r.URL.Path, body: body, contentType: r.Header.Get("Accept")}
-		// No Content-Type on purpose: chatgpt.com/backend-api/codex/responses
-		// returns 200 SSE without the header (upstream issue #6075).
+		// chatgpt.com/backend-api/codex/responses returns 200 SSE without an
+		// SSE Content-Type (upstream issue #6075); text/plain is not treated
+		// as a stream by the relay and must not leak to the JSON client.
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("event: response.created\n" +
 			`data: {"type":"response.created","response":{"id":"resp_1","object":"response","status":"in_progress","model":"gpt-6.2-sol"}}` + "\n\n" +
 			"event: response.completed\n" +
@@ -400,6 +402,7 @@ func TestTextRequestViaResponsesBuffersCodexSSEForNonStreamClaude(t *testing.T) 
 
 	clientBody := recorder.Body.String()
 	assert.NotContains(t, clientBody, "data:", "non-streaming client must receive aggregated JSON, not SSE")
+	assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"), "Claude Code's SDK parses usage only for a JSON Content-Type")
 	var response dto.ClaudeResponse
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.Content, 1)

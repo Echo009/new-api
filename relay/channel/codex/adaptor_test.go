@@ -180,7 +180,7 @@ func TestDoResponseBuffersSSEForNonStreamClient(t *testing.T) {
 		`data: {"type":"response.completed","response":{"id":"resp_1","object":"response","status":"completed","model":"gpt-6.2-sol","output":[{"type":"message","id":"msg_1","role":"assistant","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":3,"output_tokens":2,"total_tokens":5}}}` + "\n\n"
 	resp := &http.Response{
 		StatusCode: http.StatusOK,
-		Header:     http.Header{},
+		Header:     http.Header{"Content-Type": {"text/plain; charset=utf-8"}},
 		Body:       io.NopCloser(strings.NewReader(sseBody)),
 	}
 	info := &relaycommon.RelayInfo{
@@ -199,6 +199,7 @@ func TestDoResponseBuffersSSEForNonStreamClient(t *testing.T) {
 
 	body := recorder.Body.String()
 	assert.NotContains(t, body, "data:", "non-streaming client must receive aggregated JSON, not SSE")
+	assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"), "the aggregated JSON must not inherit the upstream SSE Content-Type")
 	var response dto.OpenAIResponsesResponse
 	require.NoError(t, common.Unmarshal([]byte(body), &response))
 	assert.True(t, strings.HasPrefix(response.ID, "chatcmpl-"), "the buffered path hands out the gateway's response ID scheme, like every other via-responses path")
