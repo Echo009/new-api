@@ -7837,6 +7837,12 @@
     "Plugin routes": "外掛路由",
     "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}",
     "Private line, invitation only.": "私人線路，僅限受邀使用",
-    "Enter console": "進入控制台"
+    "Enter console": "進入控制台",
+    "Connecting to the relay gateway...": "正在連線中繼閘道...",
+    "Gateway settled. Enter your credentials to continue.": "閘道已就緒。輸入憑證以繼續。",
+    "Identity verification": "身分校驗",
+    "Session active": "工作階段有效",
+    "Skip": "略過",
+    "Replay": "重播"
   }
 }

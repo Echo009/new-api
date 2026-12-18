@@ -33,6 +33,8 @@ For commercial licensing, please contact support@quantumnous.com
 @import './theme-presets.css';
 /* 对外封面与登录页的专属视觉系统（单入口），仅作用于这两张页面 */
 @import './gate.css';
+/* 终端门页：首页与登录页合一的单屏终端观感，令牌挂在 .gate-terminal 作用域 */
+@import './gate-terminal.css';
 
 @layer base {
   :root {

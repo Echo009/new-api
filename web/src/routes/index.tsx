@@ -17,9 +17,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { Home } from '@/features/home'
 
-export const Route = createFileRoute('/')({
-  component: Home,
+const searchSchema = z.object({
+  redirect: z.string().optional(),
 })
+
+export const Route = createFileRoute('/')({
+  validateSearch: searchSchema,
+  component: HomeRoute,
+})
+
+function HomeRoute() {
+  const { redirect } = Route.useSearch()
+  return <Home redirectTo={redirect} />
+}

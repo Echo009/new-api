@@ -7837,6 +7837,12 @@
     "Plugin routes": "Маршруты плагина",
     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}",
     "Private line, invitation only.": "Частная линия, только по приглашению.",
-    "Enter console": "Открыть консоль"
+    "Enter console": "Открыть консоль",
+    "Connecting to the relay gateway...": "Подключение к релейному шлюзу...",
+    "Gateway settled. Enter your credentials to continue.": "Шлюз готов. Введите учётные данные, чтобы продолжить.",
+    "Identity verification": "Проверка личности",
+    "Session active": "Сеанс активен",
+    "Skip": "Пропустить",
+    "Replay": "Повторить"
   }
 }

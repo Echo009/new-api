@@ -7837,6 +7837,12 @@
     "Plugin routes": "Routes du plugin",
     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées",
     "Private line, invitation only.": "Ligne privée, uniquement sur invitation.",
-    "Enter console": "Entrer dans la console"
+    "Enter console": "Entrer dans la console",
+    "Connecting to the relay gateway...": "Connexion à la passerelle relais...",
+    "Gateway settled. Enter your credentials to continue.": "Passerelle en place. Saisissez vos identifiants pour continuer.",
+    "Identity verification": "Vérification d'identité",
+    "Session active": "Session active",
+    "Skip": "Passer",
+    "Replay": "Rejouer"
   }
 }

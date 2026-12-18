@@ -1,0 +1,396 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+
+/* ==========================================================================
+   终端门页（Terminal Gate）—— 首页即登录页的单屏终端观感。
+
+   整页固定视口高度（桌面零滚动），canvas 叙事墙铺满内容区，
+   凭据卡（登录/进入控制台）居中悬浮，字符粒子在卡顶沿与
+   窗口地板堆积。配色与参考案例一致：近黑底、红系叙事墙、
+   绿色作为唯一 accent（提示符/主按钮/焦点）。令牌挂在
+   .gate-terminal 作用域，不影响控制台主题。
+   ========================================================================== */
+
+.gate-terminal {
+  --tg-void: #0b0d0d;
+  --tg-panel: #0b0d0d;
+  --tg-panel-2: #141616;
+  --tg-rule: rgba(255, 255, 255, 0.08);
+  --tg-rule-strong: rgba(255, 255, 255, 0.16);
+  --tg-ink: #f5f5f5;
+  --tg-dim: #8a9290;
+  --tg-accent: #34d399;
+  --tg-accent-hover: #6ee7b7;
+  --tg-error: #f43f5e;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--tg-void);
+  color: var(--tg-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.gate-terminal :focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: 2px;
+}
+
+/* 站点名与读屏播报：语义在、视觉不在 */
+.term-sr-heading,
+.term-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── 终端窗 ──────────────────────────────────────────────────────────── */
+
+.term-shell {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  width: 100%;
+  padding: clamp(6px, 1.2vw, 14px);
+}
+
+.term-window {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--tg-panel);
+  border: 1px solid var(--tg-rule-strong);
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+/* 落定后亮起的红晕，把视线压向凭据卡 */
+.term-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    75% 58% at 50% 40%,
+    rgba(244, 63, 94, 0.14) 0%,
+    rgba(244, 63, 94, 0.04) 48%,
+    transparent 78%
+  );
+  transition: opacity 550ms ease;
+}
+
+.term-window[data-phase='falling']::after,
+.term-window[data-phase='settled']::after {
+  opacity: 1;
+}
+
+.term-window > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* ── 内容区：canvas 铺满，凭据卡居中悬浮 ────────────────────────────── */
+
+.term-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.term-canvas {
+  grid-row: 1;
+  grid-column: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── 凭据卡：登录 / 进入控制台 ──────────────────────────────────────── */
+
+.term-recovery {
+  grid-row: 1;
+  grid-column: 1;
+  position: relative;
+  z-index: 2;
+  width: min(calc(100% - 32px), 520px);
+  max-height: min(360px, 48vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  align-self: center;
+  justify-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(20, 22, 26, 0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 44px rgba(0, 0, 0, 0.54);
+  padding: 16px 20px;
+  transition:
+    opacity 420ms ease,
+    transform 420ms ease,
+    visibility 0ms linear;
+}
+
+/* 叙事墙展开期间卡片隐藏；falling 起淡入 */
+.term-window[data-phase='intro'] .term-recovery,
+.term-window[data-phase='narrative'] .term-recovery,
+.term-window[data-phase='wall'] .term-recovery {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease,
+    visibility 0ms linear 220ms;
+}
+
+.term-recovery-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.term-card-heading {
+  font-family: 'Martian Mono Variable', 'Martian Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tg-dim);
+}
+
+.term-card-rule {
+  height: 1px;
+  margin-block: 10px 2px;
+  background: var(--tg-rule);
+}
+
+/* 表单控件：底线输入 + 绿色主按钮，沿用参考站的配色语言 */
+.term-recovery [data-slot='form-label'] {
+  color: var(--tg-dim);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.term-recovery [data-slot='form-item']:focus-within [data-slot='form-label'] {
+  color: var(--tg-ink);
+}
+
+.term-recovery input {
+  height: 2.5rem;
+  padding-inline: 0;
+  border: 0;
+  border-bottom: 1px solid var(--tg-rule-strong);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--tg-ink);
+  box-shadow: none;
+}
+
+.term-recovery input::placeholder {
+  color: color-mix(in srgb, var(--tg-dim) 85%, transparent);
+}
+
+.term-recovery input:focus-visible {
+  border-bottom-color: var(--tg-accent);
+  box-shadow: none;
+  outline: none;
+}
+
+.term-recovery [data-slot='form-message'] {
+  color: #ff7a6b;
+}
+
+.term-recovery [data-slot='button']:not([type='submit']) {
+  color: var(--tg-dim);
+}
+
+.term-recovery [data-slot='button']:not([type='submit']):hover {
+  background-color: transparent;
+  color: var(--tg-ink);
+}
+
+/* 主按钮：整卡唯一的面色，绿即"可通行" */
+.term-recovery button[type='submit'],
+.term-console-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 2.5rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: var(--tg-accent);
+  color: #05201a;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.term-recovery button[type='submit']:hover:not(:disabled),
+.term-console-link:hover {
+  background-color: var(--tg-accent-hover);
+}
+
+.term-recovery button[type='submit']:focus-visible,
+.term-console-link:focus-visible {
+  outline: 2px solid var(--tg-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.term-recovery button[type='submit']:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.term-console-note {
+  color: var(--tg-dim);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* ── 右下角浮动：Skip / Replay ──────────────────────────────────────── */
+
+.term-corner-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  min-height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--tg-rule);
+  background-color: rgba(20, 22, 26, 0.9);
+  color: var(--tg-dim);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.term-corner-btn:hover {
+  color: var(--tg-ink);
+  border-color: var(--tg-rule-strong);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ── 断点与降级 ──────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .term-recovery {
+    width: min(calc(100% - 20px), 520px);
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .term-shell {
+    padding: 0;
+  }
+
+  .term-window {
+    border-radius: 0;
+    border-inline: 0;
+    border-block: 0;
+  }
+
+  .term-recovery {
+    width: calc(100% - 16px);
+    padding: 12px 14px;
+  }
+
+  .term-corner-btn {
+    right: 10px;
+    bottom: 10px;
+  }
+}
+
+/* 视口过矮时允许整页滚动，内容不被裁切 */
+@media (max-height: 540px) {
+  .gate-terminal {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .term-body {
+    grid-template-rows: minmax(150px, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-window::after,
+  .term-recovery,
+  .term-corner-btn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .gate-terminal :focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .term-window,
+  .term-corner-btn,
+  .term-recovery {
+    border: 1px solid CanvasText;
+  }
+}

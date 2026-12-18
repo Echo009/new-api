@@ -7837,6 +7837,12 @@
     "Plugin routes": "プラグインルート",
     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
     "Private line, invitation only.": "プライベート回線、招待者のみ。",
-    "Enter console": "コンソールを開く"
+    "Enter console": "コンソールを開く",
+    "Connecting to the relay gateway...": "中継ゲートウェイに接続中...",
+    "Gateway settled. Enter your credentials to continue.": "ゲートウェイ準備完了。資格情報を入力して続行してください。",
+    "Identity verification": "身元確認",
+    "Session active": "セッション有効",
+    "Skip": "スキップ",
+    "Replay": "リプレイ"
   }
 }

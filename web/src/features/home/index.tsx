@@ -25,10 +25,14 @@ import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { Cover } from './components'
+import { GateTerminal } from './components/gate-terminal'
 import { useHomePageContent } from './hooks'
 
-export function Home() {
+interface HomeProps {
+  redirectTo?: string
+}
+
+export function Home(props: HomeProps) {
   const { i18n, t } = useTranslation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { resolvedTheme } = useTheme()
@@ -119,6 +123,11 @@ export function Home() {
     )
   }
 
-  // 自绘封面：默认首页只回答两件事——这是谁的线路、入口在哪
-  return <Cover isAuthenticated={isAuthenticated} />
+  // 终端门页：默认首页即登录页，只回答两件事——这是谁的线路、凭据给谁通行
+  return (
+    <GateTerminal
+      isAuthenticated={isAuthenticated}
+      redirectTo={props.redirectTo}
+    />
+  )
 }

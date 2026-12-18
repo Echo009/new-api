@@ -63,64 +63,6 @@ For commercial licensing, please contact support@quantumnous.com
   color: var(--gate-signal);
 }
 
-/* ── 封面 ────────────────────────────────────────────────────────────── */
-
-/* 域名按仪表读数排：宽体等宽字，读起来像一行主机标识 */
-.gate-word {
-  font-family: var(--gate-mono);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.gate-cta {
-  display: inline-flex;
-  align-items: center;
-  height: 2.75rem;
-  padding-inline: 1.75rem;
-  border: 1px solid var(--gate-rule-strong);
-  border-radius: 4px;
-  background-color: transparent;
-  color: var(--gate-ink);
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    color 160ms ease;
-}
-
-.gate-cta:hover {
-  border-color: var(--gate-signal);
-  color: var(--gate-signal);
-}
-
-.gate-cta:focus-visible {
-  outline: 2px solid var(--gate-signal);
-  outline-offset: 3px;
-}
-
-.gate-diagram {
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.gate-diagram-trace {
-  fill: none;
-  stroke: var(--gate-rule-strong);
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-
-.gate-diagram-node {
-  fill: var(--gate-rule-strong);
-}
-
-.gate-diagram-pulse {
-  fill: var(--gate-signal);
-}
-
 /* ── 登录面板 ────────────────────────────────────────────────────────── */
 
 .gate-panel {
@@ -214,18 +156,9 @@ For commercial licensing, please contact support@quantumnous.com
 /* ── 浮层提示 ────────────────────────────────────────────────────────── */
 
 /* sonner 浮层渲染在 body 下，页面作用域取不到，用 :has() 反向兜住 */
-body:has(.gate-page) [data-sonner-toast] {
+body:has(.gate-page) [data-sonner-toast],
+body:has(.gate-terminal) [data-sonner-toast] {
   background-color: var(--gate-panel);
   border: 1px solid var(--gate-rule);
   color: var(--gate-ink);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gate-diagram-pulse {
-    display: none;
-  }
-
-  .gate-cta {
-    transition: none;
-  }
 }

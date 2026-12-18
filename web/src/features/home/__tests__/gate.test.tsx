@@ -26,23 +26,36 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { render, screen } from '@testing-library/react'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import { Cover } from '../components/cover'
+import { GateTerminal } from '../components/gate-terminal'
 
-function renderCover(isAuthenticated: boolean) {
+// jsdom 没有 canvas 2d 上下文：给引擎一个无副作用的 stub，
+// 让 reduced-motion（测试环境恒定开启）静帧路径可以完整走完。
+beforeAll(() => {
+  const ctxStub = {
+    measureText: () => ({ width: 8 }),
+    fillText: vi.fn(),
+    fillRect: vi.fn(),
+    clearRect: vi.fn(),
+    drawImage: vi.fn(),
+    setTransform: vi.fn(),
+  } as unknown as CanvasRenderingContext2D
+  HTMLCanvasElement.prototype.getContext = vi.fn(
+    () => ctxStub
+  ) as unknown as HTMLCanvasElement['getContext']
+})
+
+function renderGate(isAuthenticated: boolean) {
   const rootRoute = createRootRoute({ component: Outlet })
-  const coverRoute = createRoute({
+  const gateRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: () => <Cover isAuthenticated={isAuthenticated} />,
-  })
-  const signInRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/sign-in',
-    component: () => <div>Sign-in page</div>,
+    component: () => (
+      <GateTerminal isAuthenticated={isAuthenticated} redirectTo='/dashboard' />
+    ),
   })
   const dashboardRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -50,7 +63,7 @@ function renderCover(isAuthenticated: boolean) {
     component: () => <div>Dashboard page</div>,
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([coverRoute, signInRoute, dashboardRoute]),
+    routeTree: rootRoute.addChildren([gateRoute, dashboardRoute]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   const queryClient = new QueryClient({
@@ -67,30 +80,38 @@ beforeEach(() => {
   useSystemConfigStore.getState().setConfig({ systemName: 'llm.echo0.cn' })
 })
 
-it('以站点名作为标题，并只保留一个进入控制台的入口', async () => {
-  renderCover(false)
+it('渲染 main 语义容器，站点名只出现在标题栏，登录卡只保留账密入口', async () => {
+  renderGate(false)
 
-  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+  // reduced-motion（测试环境恒定）下引擎直接落定，凭据卡可见可交互
+  expect(await screen.findByRole('main')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
     'llm.echo0.cn'
   )
-  expect(screen.getByRole('link', { name: 'Enter console' })).toHaveAttribute(
-    'href',
-    '/sign-in'
-  )
+  expect(
+    screen.getByRole('textbox', { name: 'Username or Email' })
+  ).toBeEnabled()
+  expect(screen.getByLabelText('Password')).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+  // 账密之外的一律不出现
+  expect(
+    screen.queryByRole('button', { name: 'Sign in with Passkey' })
+  ).not.toBeInTheDocument()
 })
 
-it('已登录时入口直接指向控制台', async () => {
-  renderCover(true)
+it('已登录时卡片区切换为进入控制台的入口', async () => {
+  renderGate(true)
 
   expect(
     await screen.findByRole('link', { name: 'Enter console' })
   ).toHaveAttribute('href', '/dashboard')
+  expect(screen.queryByRole('button', { name: 'Sign in' })).not.toBeInTheDocument()
 })
 
 it('站点名未配置时退回当前域名，不显示上游默认名', async () => {
   useSystemConfigStore.getState().setConfig({ systemName: 'New API' })
 
-  renderCover(false)
+  renderGate(false)
 
   const heading = await screen.findByRole('heading', { level: 1 })
   expect(heading).toHaveTextContent(window.location.host)

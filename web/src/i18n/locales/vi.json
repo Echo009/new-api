@@ -7837,6 +7837,12 @@
     "Plugin routes": "Tuyến của plugin",
     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
     "Private line, invitation only.": "Đường dây riêng, chỉ dành cho khách mời.",
-    "Enter console": "Vào bảng điều khiển"
+    "Enter console": "Vào bảng điều khiển",
+    "Connecting to the relay gateway...": "Đang kết nối tới cổng chuyển tiếp...",
+    "Gateway settled. Enter your credentials to continue.": "Cổng đã sẵn sàng. Nhập thông tin đăng nhập để tiếp tục.",
+    "Identity verification": "Xác minh danh tính",
+    "Session active": "Phiên đang hoạt động",
+    "Skip": "Bỏ qua",
+    "Replay": "Phát lại"
   }
 }

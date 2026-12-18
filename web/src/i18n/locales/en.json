@@ -7837,6 +7837,12 @@
     "Plugin routes": "Plugin routes",
     "{{on}} of {{total}} on": "{{on}} of {{total}} on",
     "Private line, invitation only.": "Private line, invitation only.",
-    "Enter console": "Enter console"
+    "Enter console": "Enter console",
+    "Connecting to the relay gateway...": "Connecting to the relay gateway...",
+    "Gateway settled. Enter your credentials to continue.": "Gateway settled. Enter your credentials to continue.",
+    "Identity verification": "Identity verification",
+    "Session active": "Session active",
+    "Skip": "Skip",
+    "Replay": "Replay"
   }
 }
