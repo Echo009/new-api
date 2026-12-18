@@ -17,12 +17,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 export const THEME_STORAGE_KEYS = {
-  mode: 'newapi:theme:v1:mode',
-  preset: 'newapi:theme:v1:preset',
-  font: 'newapi:theme:v1:font',
-  radius: 'newapi:theme:v1:radius',
-  scale: 'newapi:theme:v1:scale',
-  contentLayout: 'newapi:theme:v1:content-layout',
+  mode: 'gate:theme:v1:mode',
+  preset: 'gate:theme:v1:preset',
+  font: 'gate:theme:v1:font',
+  radius: 'gate:theme:v1:radius',
+  scale: 'gate:theme:v1:scale',
+  contentLayout: 'gate:theme:v1:content-layout',
 } as const
 
 export function readThemePreference<T extends string>(

@@ -29,23 +29,25 @@ export default defineConfig(({ envMode }) => {
     splitChunks: {
       preset: 'default',
       cacheGroups: {
-        'vendor-react': {
+        // 分包名会出现在首页 HTML 的 script 标签里，用中性名避免暴露前端栈
+        // 覆盖 plugin-react 默认的 lib-react 分包名（同样会进 HTML）
+        react: {
           test: /node_modules[\\/](react|react-dom)[\\/]/,
-          name: 'vendor-react',
+          name: 'vendor-core',
           chunks: 'all',
           priority: 0,
           enforce: true,
         },
-        'vendor-ui-primitives': {
+        'vendor-primitives': {
           test: /node_modules[\\/](@base-ui|@radix-ui)[\\/]/,
-          name: 'vendor-ui-primitives',
+          name: 'vendor-primitives',
           chunks: 'all',
           priority: 0,
           enforce: true,
         },
-        'vendor-tanstack': {
+        'vendor-router': {
           test: /node_modules[\\/]@tanstack[\\/]/,
-          name: 'vendor-tanstack',
+          name: 'vendor-router',
           chunks: 'all',
           priority: 0,
           enforce: true,
