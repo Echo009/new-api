@@ -7833,6 +7833,10 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V 4",
-    "Zoom": "ズーム"
+    "Zoom": "ズーム",
+    "Plugin routes": "プラグインルート",
+    "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
+    "Private line, invitation only.": "プライベート回線、招待者のみ。",
+    "Enter console": "コンソールを開く"
   }
 }

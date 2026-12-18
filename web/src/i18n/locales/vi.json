@@ -7833,6 +7833,10 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Plugin routes": "Tuyến của plugin",
+    "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
+    "Private line, invitation only.": "Đường dây riêng, chỉ dành cho khách mời.",
+    "Enter console": "Vào bảng điều khiển"
   }
 }

@@ -1,0 +1,231 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+
+/* ==========================================================================
+   单入口（Single Gate）—— 对外封面与登录页共用的视觉系统。
+
+   作用范围只有这两张对外页面：所有规则挂在 .gate-page / .gate-panel 下，
+   控制台继续使用应用自身主题，两者互不影响。令牌定义放在 :root，
+   因为 sonner 的浮层渲染在 body 直属节点上，页面作用域取不到。
+   ========================================================================== */
+
+:root {
+  --gate-void: #070a0e;
+  --gate-panel: #0c1218;
+  --gate-rule: #1b2831;
+  --gate-rule-strong: #26333d;
+  --gate-ink: #dce6ee;
+  --gate-dim: #7d8f9c;
+  --gate-signal: #ff6a2b;
+
+  --gate-sans:
+    'Public Sans Variable', 'Public Sans', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+  --gate-mono:
+    'Martian Mono Variable', 'Martian Mono', ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+}
+
+.gate-page {
+  background-color: var(--gate-void);
+  color: var(--gate-ink);
+  font-family: var(--gate-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 主题色文字在深底上需重新取色：浅色主题的 muted 前景在深底上会发灰 */
+.gate-page .text-foreground {
+  color: var(--gate-ink);
+}
+
+.gate-page .text-muted-foreground {
+  color: var(--gate-dim);
+}
+
+.gate-page .text-primary {
+  color: var(--gate-signal);
+}
+
+/* ── 封面 ────────────────────────────────────────────────────────────── */
+
+/* 域名按仪表读数排：宽体等宽字，读起来像一行主机标识 */
+.gate-word {
+  font-family: var(--gate-mono);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.gate-cta {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  padding-inline: 1.75rem;
+  border: 1px solid var(--gate-rule-strong);
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--gate-ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.gate-cta:hover {
+  border-color: var(--gate-signal);
+  color: var(--gate-signal);
+}
+
+.gate-cta:focus-visible {
+  outline: 2px solid var(--gate-signal);
+  outline-offset: 3px;
+}
+
+.gate-diagram {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gate-diagram-trace {
+  fill: none;
+  stroke: var(--gate-rule-strong);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.gate-diagram-node {
+  fill: var(--gate-rule-strong);
+}
+
+.gate-diagram-pulse {
+  fill: var(--gate-signal);
+}
+
+/* ── 登录面板 ────────────────────────────────────────────────────────── */
+
+.gate-panel {
+  position: relative;
+  background-color: var(--gate-panel);
+  border: 1px solid var(--gate-rule);
+  border-radius: 6px;
+  padding: 2rem 1.75rem;
+}
+
+/* 门闩：面板左缘的信号竖条，兼作这页唯一的身份标记 */
+.gate-latch {
+  position: absolute;
+  inset-block: -1px;
+  inset-inline-start: -1px;
+  width: 2px;
+  background-color: var(--gate-signal);
+}
+
+.gate-panel [data-slot='form-label'] {
+  color: var(--gate-dim);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.gate-panel [data-slot='form-item']:focus-within [data-slot='form-label'] {
+  color: var(--gate-ink);
+}
+
+/* 输入框只留一条底线：面板里不需要完整盒子。
+   FormControl 会把 data-slot 覆写成 form-control，因此直接选中 input 元素 */
+.gate-panel input {
+  height: 2.5rem;
+  padding-inline: 0;
+  border: 0;
+  border-bottom: 1px solid var(--gate-rule);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--gate-ink);
+  box-shadow: none;
+}
+
+.gate-panel input::placeholder {
+  color: color-mix(in srgb, var(--gate-dim) 85%, transparent);
+}
+
+.gate-panel input:focus-visible {
+  border-bottom-color: var(--gate-signal);
+  box-shadow: none;
+  outline: none;
+}
+
+.gate-panel [data-slot='form-message'] {
+  color: #ff7a6b;
+}
+
+/* 密码可见性开关：沿用面板的克制配色 */
+.gate-panel [data-slot='button']:not([type='submit']) {
+  color: var(--gate-dim);
+}
+
+.gate-panel [data-slot='button']:not([type='submit']):hover {
+  background-color: transparent;
+  color: var(--gate-ink);
+}
+
+/* 主按钮：整页唯一的面色，橙色即"可通行" */
+.gate-panel button[type='submit'] {
+  height: 2.5rem;
+  margin-top: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: var(--gate-signal);
+  color: var(--gate-void);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: none;
+}
+
+.gate-panel button[type='submit']:hover {
+  background-color: #f25f24;
+}
+
+.gate-panel button[type='submit']:focus-visible {
+  outline: 2px solid var(--gate-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ── 浮层提示 ────────────────────────────────────────────────────────── */
+
+/* sonner 浮层渲染在 body 下，页面作用域取不到，用 :has() 反向兜住 */
+body:has(.gate-page) [data-sonner-toast] {
+  background-color: var(--gate-panel);
+  border: 1px solid var(--gate-rule);
+  color: var(--gate-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-diagram-pulse {
+    display: none;
+  }
+
+  .gate-cta {
+    transition: none;
+  }
+}
