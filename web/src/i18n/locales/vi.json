@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "Cổng đã sẵn sàng. Nhập thông tin đăng nhập để tiếp tục.",
     "Identity verification": "Xác minh danh tính",
     "Session active": "Phiên đang hoạt động",
-    "Skip": "Bỏ qua",
-    "Replay": "Phát lại"
+    "Skip": "Bỏ qua"
   }
 }

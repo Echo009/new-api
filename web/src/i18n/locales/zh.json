@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "网关已就绪。输入凭据以继续。",
     "Identity verification": "身份校验",
     "Session active": "会话有效",
-    "Skip": "跳过",
-    "Replay": "重播"
+    "Skip": "跳过"
   }
 }

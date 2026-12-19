@@ -145,7 +145,15 @@ For commercial licensing, please contact support@quantumnous.com
 
 /* ── 凭据卡：登录 / 进入控制台 ──────────────────────────────────────── */
 
+/* 卡面走深色卡片语言（参考 dazui 的结构：大圆角 + 描边输入盒 + 宝蓝主键），
+   深蓝黑卡面与终端暗底同域，输入盒略浅一档做出层次；画布特效不受影响 */
 .term-recovery {
+  --tg-card-ink: #e8eef7;
+  --tg-card-dim: #8fa1b8;
+  --tg-card-rule: #2a3a55;
+  --tg-card-accent: #2563eb;
+  --tg-card-accent-hover: #1d4ed8;
+
   grid-row: 1;
   grid-column: 1;
   position: relative;
@@ -157,13 +165,11 @@ For commercial licensing, please contact support@quantumnous.com
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   align-self: center;
   justify-self: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  background: rgba(20, 22, 26, 0.94);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 18px 44px rgba(0, 0, 0, 0.54);
-  padding: 16px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: #0d1522;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55);
+  padding: 22px 24px;
   transition:
     opacity 420ms ease,
     transform 420ms ease,
@@ -191,67 +197,73 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .term-card-heading {
-  font-family: 'Martian Mono Variable', 'Martian Mono', ui-monospace, monospace;
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tg-dim);
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--tg-card-ink);
 }
 
 .term-card-rule {
   height: 1px;
-  margin-block: 10px 2px;
-  background: var(--tg-rule);
+  margin-block: 12px 4px;
+  background: var(--tg-card-rule);
 }
 
-/* 表单控件：底线输入 + 绿色主按钮，沿用参考站的配色语言 */
+/* 卡内焦点环统一宝蓝：页级绿色 outline 在白卡上不成立 */
+.term-recovery :focus-visible {
+  outline-color: var(--tg-card-accent);
+}
+
+/* 表单控件：完整描边输入盒 + 宝蓝主按钮，明亮卡片语言 */
 .term-recovery [data-slot='form-label'] {
-  color: var(--tg-dim);
+  color: var(--tg-card-dim);
   font-size: 0.8125rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .term-recovery [data-slot='form-item']:focus-within [data-slot='form-label'] {
-  color: var(--tg-ink);
+  color: var(--tg-card-accent);
 }
 
 .term-recovery input {
-  height: 2.5rem;
-  padding-inline: 0;
-  border: 0;
-  border-bottom: 1px solid var(--tg-rule-strong);
-  border-radius: 0;
-  background-color: transparent;
-  color: var(--tg-ink);
+  height: 2.625rem;
+  padding-inline: 0.75rem;
+  /* 密码可见性开关（end-1 + w-6）占输入框右端约 28px，统一留出 */
+  padding-inline-end: 2.5rem;
+  border: 1px solid var(--tg-card-rule);
+  border-radius: 8px;
+  background-color: #131e33;
+  color: var(--tg-card-ink);
   box-shadow: none;
 }
 
 .term-recovery input::placeholder {
-  color: color-mix(in srgb, var(--tg-dim) 85%, transparent);
+  color: color-mix(in srgb, var(--tg-card-dim) 78%, transparent);
 }
 
 .term-recovery input:focus-visible {
-  border-bottom-color: var(--tg-accent);
-  box-shadow: none;
+  border-color: var(--tg-card-accent);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
   outline: none;
 }
 
 .term-recovery [data-slot='form-message'] {
-  color: #ff7a6b;
+  color: #f87171;
 }
 
 .term-recovery [data-slot='button']:not([type='submit']) {
-  color: var(--tg-dim);
+  color: var(--tg-card-dim);
 }
 
 .term-recovery [data-slot='button']:not([type='submit']):hover {
   background-color: transparent;
-  color: var(--tg-ink);
+  color: var(--tg-card-ink);
 }
 
-/* 主按钮：整卡唯一的面色，绿即"可通行" */
+/* 主按钮：整卡唯一的面色，宝蓝即"可通行" */
 .term-recovery button[type='submit'],
 .term-console-link {
   display: inline-flex;
@@ -262,12 +274,12 @@ For commercial licensing, please contact support@quantumnous.com
   width: 100%;
   margin-top: 0.5rem;
   border: 1px solid transparent;
-  border-radius: 4px;
-  background-color: var(--tg-accent);
-  color: #05201a;
+  border-radius: 8px;
+  background-color: var(--tg-card-accent);
+  color: #ffffff;
   font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   text-decoration: none;
   cursor: pointer;
   box-shadow: none;
@@ -275,12 +287,12 @@ For commercial licensing, please contact support@quantumnous.com
 
 .term-recovery button[type='submit']:hover:not(:disabled),
 .term-console-link:hover {
-  background-color: var(--tg-accent-hover);
+  background-color: var(--tg-card-accent-hover);
 }
 
 .term-recovery button[type='submit']:focus-visible,
 .term-console-link:focus-visible {
-  outline: 2px solid var(--tg-ink);
+  outline: 2px solid var(--tg-card-accent);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -291,7 +303,7 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .term-console-note {
-  color: var(--tg-dim);
+  color: var(--tg-card-dim);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -335,7 +347,7 @@ For commercial licensing, please contact support@quantumnous.com
 @media (max-width: 768px) {
   .term-recovery {
     width: min(calc(100% - 20px), 520px);
-    padding: 14px 16px;
+    padding: 18px 18px;
   }
 }
 
@@ -352,7 +364,7 @@ For commercial licensing, please contact support@quantumnous.com
 
   .term-recovery {
     width: calc(100% - 16px);
-    padding: 12px 14px;
+    padding: 16px 16px;
   }
 
   .term-corner-btn {

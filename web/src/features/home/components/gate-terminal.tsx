@@ -24,8 +24,8 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { DEFAULT_SYSTEM_NAME } from '@/lib/constants'
 
-import { GateAuthForm } from './gate-auth-form'
 import { GateEngine, type GatePhase, type GateTexts } from '../lib/gate-engine'
+import { GateAuthForm } from './gate-auth-form'
 
 interface GateTerminalProps {
   isAuthenticated: boolean
@@ -132,22 +132,14 @@ export function GateTerminal(props: GateTerminalProps) {
   }, [])
 
   const handleSkip = () => engineRef.current?.skipToSettled()
-  const handleReplay = () => engineRef.current?.replay()
 
-  // reduced-motion 下动画不播放，Skip/Replay 都无意义
-  let cornerAction: ReactNode = null
-  if (!prefersReducedMotion) {
-    cornerAction =
-      phase === 'settled' ? (
-        <button type='button' className='term-corner-btn' onClick={handleReplay}>
-          {t('Replay')}
-        </button>
-      ) : (
-        <button type='button' className='term-corner-btn' onClick={handleSkip}>
-          {t('Skip')}
-        </button>
-      )
-  }
+  // reduced-motion 下动画不播放，Skip 无意义；落定后无需任何角标操作
+  const cornerAction: ReactNode =
+    !prefersReducedMotion && phase !== 'settled' ? (
+      <button type='button' className='term-corner-btn' onClick={handleSkip}>
+        {t('Skip')}
+      </button>
+    ) : null
 
   return (
     <main className='gate-terminal' data-phase={phase}>
@@ -155,7 +147,11 @@ export function GateTerminal(props: GateTerminalProps) {
       <div className='term-shell'>
         <div className='term-window'>
           <div className='term-body' ref={bodyRef}>
-            <canvas ref={canvasRef} className='term-canvas' aria-hidden='true' />
+            <canvas
+              ref={canvasRef}
+              className='term-canvas'
+              aria-hidden='true'
+            />
             <section
               className='term-recovery'
               ref={recoveryRef}

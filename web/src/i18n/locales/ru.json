@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "Шлюз готов. Введите учётные данные, чтобы продолжить.",
     "Identity verification": "Проверка личности",
     "Session active": "Сеанс активен",
-    "Skip": "Пропустить",
-    "Replay": "Повторить"
+    "Skip": "Пропустить"
   }
 }

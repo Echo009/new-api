@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "Gateway settled. Enter your credentials to continue.",
     "Identity verification": "Identity verification",
     "Session active": "Session active",
-    "Skip": "Skip",
-    "Replay": "Replay"
+    "Skip": "Skip"
   }
 }

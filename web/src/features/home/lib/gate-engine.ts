@@ -350,11 +350,6 @@ export class GateEngine {
     this.recoveryObserver?.disconnect()
   }
 
-  /** 重播整段序列（语言切换由 React 重建实例，也复用这里） */
-  replay(): void {
-    this.restartSequence()
-  }
-
   skipToSettled(): void {
     if (this.phase !== 'settled') {
       this.enterSettledState(true)

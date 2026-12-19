@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "Passerelle en place. Saisissez vos identifiants pour continuer.",
     "Identity verification": "Vérification d'identité",
     "Session active": "Session active",
-    "Skip": "Passer",
-    "Replay": "Rejouer"
+    "Skip": "Passer"
   }
 }

@@ -7842,7 +7842,6 @@
     "Gateway settled. Enter your credentials to continue.": "ゲートウェイ準備完了。資格情報を入力して続行してください。",
     "Identity verification": "身元確認",
     "Session active": "セッション有効",
-    "Skip": "スキップ",
-    "Replay": "リプレイ"
+    "Skip": "スキップ"
   }
 }
